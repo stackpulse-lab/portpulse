@@ -18,6 +18,11 @@ python3 /opt/auto_biz/scripts/sp_tool.py git-push portpulse
 
 推送后 CI（`.github/workflows/ci.yml`）会自动运行 Python 3.9–3.13 与构建任务。
 
+> **同时需要**：broker 当前只白名单 `cronpulse` / `leakpulse` / `stackpulse-lab`
+> （`sp_tool.py ci-status portpulse` 会直接报 invalid choice）。请管理员在 broker 的
+> 仓库白名单中加入 `portpulse`，否则子会话无法执行 `git-push` / `ci-status` /
+> `create-release`。
+
 ## 2. 配置 PyPI Trusted Publishing
 
 PyPI 项目名计划为 **`portpulse-cli`**（命令为 `portpulse`）。发布前请先在 PyPI 添加 pending publisher：
@@ -39,10 +44,10 @@ PyPI 项目名计划为 **`portpulse-cli`**（命令为 `portpulse`）。发布�
 ```bash
 git tag -a v0.1.0 -m "PortPulse v0.1.0"
 python3 /opt/auto_biz/scripts/sp_tool.py git-push portpulse --branch v0.1.0
+# broker 的 create-release 目前每次只接受一个 --asset；分两次发布或先发 wheel
 python3 /opt/auto_biz/scripts/sp_tool.py create-release portpulse \
   --tag v0.1.0 --body-file <release-notes.md> \
-  --asset dist/portpulse_cli-0.1.0-py3-none-any.whl \
-  --asset dist/portpulse_cli-0.1.0.tar.gz
+  --asset dist/portpulse_cli-0.1.0-py3-none-any.whl
 ```
 
 若 `portpulse-cli` 在 PyPI 已被占用，需先改名（同步修改 `pyproject.toml` 的 `name`、workflow 的 `url` 与 README 安装命令），再配置 pending publisher。
