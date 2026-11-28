@@ -1,0 +1,6 @@
+include README.md
+include LICENSE
+include run_tests.py
+recursive-include tests *.py
+recursive-include .github *.yml
+recursive-include docs *.md
