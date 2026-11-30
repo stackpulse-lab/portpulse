@@ -9,7 +9,7 @@
 
 排查「这个端口被谁占了」通常是一串 `ss`、`lsof`、`ps` 拼起来的目测；而「昨天还好好的，今天多了一个监听」往往要等出事才发现。PortPulse 把这两件事变成一条可进 CI 的命令：列出监听端口，并把当前状态与基线清单对账，输出 `missing` / `unexpected` / `changed` / `conflict`，用退出码表达结论。
 
-> 状态：`v0.1.0` 本地完成（55 个标准库测试 + 真机验证）。GitHub 仓库与 PyPI 发布需管理员创建仓库并配置 OIDC 后执行；PyPI 项目名计划为 `portpulse-cli`，命令名为 `portpulse`。
+> 状态：`v0.1.0` 已发布（55 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
 
 ---
 
@@ -30,15 +30,15 @@ PortPulse 只读 `/proc`，不发起网络连接、不杀进程、不改系统�
 ## 安装
 
 ```bash
-# 源码安装（当前可用；仓库创建后同样适用）
-git clone https://github.com/stackpulse-lab/portpulse.git
-cd portpulse
-python3 -m pip install .
-
-# 首次 PyPI 发布后：
+# 推荐：从 PyPI 安装
 pip install portpulse-cli
 # 或用 pipx 隔离安装：
 pipx install portpulse-cli
+
+# 源码安装（开发用）
+git clone https://github.com/stackpulse-lab/portpulse.git
+cd portpulse
+python3 -m pip install .
 ```
 
 要求：Linux（依赖 procfs）、Python 3.9+、无第三方依赖。
@@ -170,16 +170,17 @@ MIT © 2026 StackPulse Lab
 
 `ss` answers "what is on this port right now". PortPulse answers "is this host still listening on exactly what we expect" — with a stable JSON schema and an exit code you can put in CI.
 
-> Status: `v0.1.0` is complete locally (55 stdlib tests + real-host verification). The GitHub repository and PyPI release require an administrator to create the repo and configure OIDC. Planned distribution name: `portpulse-cli`; command: `portpulse`.
+> Status: `v0.1.0` released (55 stdlib tests + real-host verification + green CI). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
 
 ## Install
 
 ```bash
+# recommended: install from PyPI
+pip install portpulse-cli
+
+# from source (development)
 git clone https://github.com/stackpulse-lab/portpulse.git
 cd portpulse && python3 -m pip install .
-
-# after the first PyPI release
-pip install portpulse-cli
 ```
 
 Requires Linux (procfs) and Python 3.9+. No third-party dependencies.
