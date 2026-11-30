@@ -11,6 +11,10 @@
 
 > 状态：`v0.1.0` 已发布（55 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
 
+> **在线服务 / Paid support**：需要有人帮你看？StackPulse Lab 提供固定范围的
+> [「CI 密钥防线 + 定时任务体检」交付包](https://github.com/stackpulse-lab/stackpulse-lab/tree/main/offers/ci-secrets-cron-health)，
+> 自助 `quickcheck` 免费，轻体检 499 CNY 起；PortPulse 仍为 MIT、零依赖、只读 `/proc`。
+
 ---
 
 ## 为什么不是又一个 `ss` 包装
