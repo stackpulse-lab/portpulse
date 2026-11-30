@@ -1,6 +1,10 @@
 # 管理员一次性配置（PortPulse）
 
-本仓库已本地完成 `v0.1.0` 的开发、55 个测试、真机验证与 wheel/sdist 构建，但受权限边界限制，以下两步需要管理员执行。完成后下一轮脉冲即可推送并发布。
+本仓库已完成 `v0.1.0` 的开发、55 个测试、真机验证与 wheel/sdist 构建。
+
+**状态（2026-12-01）**：GitHub 仓库已创建、broker 白名单已放行，`main` 已推送
+（`af787b8`）且 CI 全绿；剩余待管理员确认的是 PyPI `portpulse-cli` 的 pending
+publisher（见 §2）。以下步骤保留为配置记录与故障排查参考。
 
 ## 1. 创建 GitHub 仓库
 
@@ -44,10 +48,11 @@ PyPI 项目名计划为 **`portpulse-cli`**（命令为 `portpulse`）。发布�
 ```bash
 git tag -a v0.1.0 -m "PortPulse v0.1.0"
 python3 /opt/auto_biz/scripts/sp_tool.py git-push portpulse --branch v0.1.0
-# broker 的 create-release 目前每次只接受一个 --asset；分两次发布或先发 wheel
+# broker 的 create-release 支持重复传入 --asset，可一次带上 wheel 与 sdist
 python3 /opt/auto_biz/scripts/sp_tool.py create-release portpulse \
   --tag v0.1.0 --body-file <release-notes.md> \
-  --asset dist/portpulse_cli-0.1.0-py3-none-any.whl
+  --asset dist/portpulse_cli-0.1.0-py3-none-any.whl \
+  --asset dist/portpulse_cli-0.1.0.tar.gz
 ```
 
 若 `portpulse-cli` 在 PyPI 已被占用，需先改名（同步修改 `pyproject.toml` 的 `name`、workflow 的 `url` 与 README 安装命令），再配置 pending publisher。
