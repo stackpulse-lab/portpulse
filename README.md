@@ -8,11 +8,13 @@
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+[Changelog](CHANGELOG.md)
+
 **零依赖的 Linux 监听端口清单、进程归因与端口基线漂移检查。**
 
 排查「这个端口被谁占了」通常是一串 `ss`、`lsof`、`ps` 拼起来的目测；而「昨天还好好的，今天多了一个监听」往往要等出事才发现。PortPulse 把这两件事变成一条可进 CI 的命令：列出监听端口，并把当前状态与基线清单对账，输出 `missing` / `unexpected` / `changed` / `conflict`，用退出码表达结论。
 
-> 状态：`v0.1.0` 已发布（55 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
+> 状态：`v0.1.0` 已发布（59 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
 
 > **在线服务 / Paid support**：需要有人帮你看？StackPulse Lab 提供固定范围的
 > [「CI 密钥防线 + 定时任务体检」交付包](https://github.com/stackpulse-lab/stackpulse-lab/tree/main/offers/ci-secrets-cron-health)，
@@ -159,7 +161,7 @@ PY
 ## 开发
 
 ```bash
-python3 run_tests.py     # 55 个测试，纯标准库
+python3 run_tests.py     # 59 个测试，纯标准库
 PYTHONPATH=src python3 -m portpulse list
 ```
 
@@ -177,7 +179,7 @@ MIT © 2026 StackPulse Lab
 
 `ss` answers "what is on this port right now". PortPulse answers "is this host still listening on exactly what we expect" — with a stable JSON schema and an exit code you can put in CI.
 
-> Status: `v0.1.0` released (55 stdlib tests + real-host verification + green CI). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
+> Status: `v0.1.0` released (59 stdlib tests + real-host verification + green CI). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
 
 ## Install
 
@@ -228,7 +230,7 @@ and returned to `baseline matches: 7 expected / 7 current socket(s)` / exit `0` 
 ## Development
 
 ```bash
-python3 run_tests.py   # 55 tests, stdlib only
+python3 run_tests.py   # 59 tests, stdlib only
 ```
 
 MIT © 2026 StackPulse Lab
