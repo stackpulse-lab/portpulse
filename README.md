@@ -14,7 +14,7 @@
 
 排查「这个端口被谁占了」通常是一串 `ss`、`lsof`、`ps` 拼起来的目测；而「昨天还好好的，今天多了一个监听」往往要等出事才发现。PortPulse 把这两件事变成一条可进 CI 的命令：列出监听端口，并把当前状态与基线清单对账，输出 `missing` / `unexpected` / `changed` / `conflict`，用退出码表达结论。
 
-> 状态：`v0.1.0` 已发布（59 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
+> 状态：`v0.1.0` 已发布（66 个标准库测试 + 真机验证 + CI 全绿）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
 
 > **在线服务 / Paid support**：需要有人帮你看？StackPulse Lab 提供固定范围的
 > [「CI 密钥防线 + 定时任务体检」交付包](https://github.com/stackpulse-lab/stackpulse-lab/tree/main/offers/ci-secrets-cron-health)，
@@ -123,6 +123,20 @@ if not report["ok"]:
 PY
 ```
 
+### 4. 部署后端口门禁（CI）
+
+把「这台机器应该监听什么」变成流水线里的一个门：部署成功后跑 `check`，退出码 `4` 即判定失败，并在 GitHub Actions 里生成可读的 job summary。
+
+```bash
+python3 examples/ci/port-gate.py --baseline baseline/ports.json
+```
+
+- 完整说明： [`docs/ci-gate.md`](docs/ci-gate.md)（适用场景、基线生命周期、容器/自托管 runner 差异、排障 FAQ）；
+- 可复制工作流： [`examples/workflows/port-gate.yml`](examples/workflows/port-gate.yml)（`self-hosted` runner + `$GITHUB_STEP_SUMMARY`）；
+- 包装脚本： [`examples/ci/port-gate.py`](examples/ci/port-gate.py)，透传 `0/2/4`，不读凭据、不改主机。
+
+> 基线是主机角色相关的：`process` / `user` 来自真实 procfs。请在**门禁实际运行的环境**里采集基线（同一用户、同一网络命名空间），否则会到处报 `changed`。
+
 ## 退出码
 
 | 退出码 | 含义 |
@@ -161,7 +175,7 @@ PY
 ## 开发
 
 ```bash
-python3 run_tests.py     # 59 个测试，纯标准库
+python3 run_tests.py     # 66 个测试，纯标准库
 PYTHONPATH=src python3 -m portpulse list
 ```
 
@@ -179,7 +193,7 @@ MIT © 2026 StackPulse Lab
 
 `ss` answers "what is on this port right now". PortPulse answers "is this host still listening on exactly what we expect" — with a stable JSON schema and an exit code you can put in CI.
 
-> Status: `v0.1.0` released (59 stdlib tests + real-host verification + green CI). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
+> Status: `v0.1.0` released (66 stdlib tests + real-host verification + green CI). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
 
 ## Install
 
@@ -219,6 +233,18 @@ exit=4
 
 and returned to `baseline matches: 7 expected / 7 current socket(s)` / exit `0` after the listener was stopped.
 
+### Post-deploy port gate
+
+`check` is meant to run in a pipeline, not just by hand. On a self-hosted runner (or inside the container image) commit a baseline captured on a known-good host, then gate the deploy:
+
+```bash
+python3 examples/ci/port-gate.py --baseline baseline/ports.json
+```
+
+Exit `4` fails the step; the wrapper also appends a Markdown table to `$GITHUB_STEP_SUMMARY` and emits one `::error` annotation per drift class. See [`docs/ci-gate.md`](docs/ci-gate.md) for the baseline lifecycle, container/namespace caveats and troubleshooting, and [`examples/workflows/port-gate.yml`](examples/workflows/port-gate.yml) for a copy-paste workflow.
+
+> Baselines are host-role specific: `process`/`user` come from the real procfs. Capture the baseline in the same environment (same user, same network namespace) the gate runs in.
+
 ## Notes and limits
 
 - Reads `/proc/net/{tcp,tcp6,udp,udp6}` and resolves inodes via `/proc/<pid>/fd`; read-only, no connections, no process signals.
@@ -230,7 +256,7 @@ and returned to `baseline matches: 7 expected / 7 current socket(s)` / exit `0` 
 ## Development
 
 ```bash
-python3 run_tests.py   # 59 tests, stdlib only
+python3 run_tests.py   # 66 tests, stdlib only
 ```
 
 MIT © 2026 StackPulse Lab

@@ -1,0 +1,37 @@
+name: Post-deploy port gate
+
+# Copy this file to .github/workflows/port-gate.yml in *your* application
+# repository and commit a baseline captured on a known-good host as
+# baseline/ports.json. Requires a self-hosted runner on the deployment target
+# (a GitHub-hosted runner only sees the runner VM's own ports).
+on:
+  workflow_dispatch:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  port-gate:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PortPulse
+        run: python3 -m pip install --user portpulse-cli==0.1.0
+
+      - name: Check listening ports against baseline
+        # Exit 4 on missing / unexpected / changed / conflict; the script also
+        # appends a Markdown table to $GITHUB_STEP_SUMMARY.
+        run: python3 examples/ci/port-gate.py --baseline baseline/ports.json
+
+      - name: Upload the raw report
+        if: failure()
+        run: portpulse check --json --baseline baseline/ports.json > port-gate.json || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: port-gate-report
+          path: port-gate.json
