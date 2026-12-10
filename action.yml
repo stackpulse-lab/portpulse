@@ -1,0 +1,59 @@
+name: "PortPulse Port Gate"
+description: "Fail CI when a host's listening ports drift from a committed baseline: missing, unexpected, changed or conflict."
+author: "StackPulse Lab"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  baseline:
+    description: "Path to the baseline manifest written by `portpulse baseline --write` (commit it next to your deploy manifests)."
+    required: true
+  proc-root:
+    description: "procfs root to read (default: /proc). Point it at a snapshot when the gate runs outside the target namespace."
+    required: false
+    default: "/proc"
+  proto:
+    description: "Limit the check to one protocol: tcp or udp (default: both)."
+    required: false
+    default: ""
+  port:
+    description: "Limit the check to one port, e.g. 8080 (default: every port in the baseline)."
+    required: false
+    default: ""
+  fail-on-drift:
+    description: "Set to 'false' to report drift in the job summary without failing the step."
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: "0 = baseline matches, 2 = usage/input error, 4 = drift detected (reported as 0 when fail-on-drift=false)."
+    value: ${{ steps.gate.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        PP_BASELINE: ${{ inputs.baseline }}
+        PP_PROC_ROOT: ${{ inputs.proc-root }}
+        PP_PROTO: ${{ inputs.proto }}
+        PP_PORT: ${{ inputs.port }}
+        PP_FAIL: ${{ inputs.fail-on-drift }}
+        PYTHONPATH: ${{ github.action_path }}/src
+      run: |
+        set +e
+        args=(--baseline "$PP_BASELINE")
+        if [ -n "$PP_PROC_ROOT" ]; then args+=(--proc-root "$PP_PROC_ROOT"); fi
+        if [ -n "$PP_PROTO" ]; then args+=(--proto "$PP_PROTO"); fi
+        if [ -n "$PP_PORT" ]; then args+=(--port "$PP_PORT"); fi
+        python3 "$GITHUB_ACTION_PATH/examples/ci/port-gate.py" "${args[@]}"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$PP_FAIL" = "false" ] && [ "$code" -eq 4 ]; then
+          echo "::warning title=PortPulse port gate::Drift detected; fail-on-drift=false so the step continues."
+          exit 0
+        fi
+        exit "$code"

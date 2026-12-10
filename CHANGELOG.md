@@ -4,6 +4,32 @@ All notable changes to PortPulse are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- Composite GitHub Action (`action.yml`, "PortPulse Port Gate") so a
+  self-hosted workflow can gate a deploy with `uses:
+  stackpulse-lab/portpulse@v0.2.0` and a `baseline` input, instead of
+  hand-wiring the wrapper script. Inputs: `baseline` (required), `proc-root`,
+  `proto`, `port`, `fail-on-drift`; output `exit-code` (`0 / 2 / 4`).
+  `fail-on-drift: "false"` keeps the job green while still publishing the job
+  summary and a warning annotation.
+- `examples/workflows/port-gate-action.yml`: copy-paste workflow using the
+  Action, and `tests/test_action.py` covering Marketplace metadata, input
+  wiring, the shell step end-to-end (clean `0`, drift `4`, downgraded `0`) and
+  README/docs/workflow sync.
+
+### Changed
+
+- `examples/workflows/port-gate.yml` pins `portpulse-cli==0.2.0`; docs and both
+  README language sections document the Action alongside the CLI wrapper.
+
+### Notes
+
+- Behaviour of the CLI is unchanged; this release packages the existing
+  post-deploy gate for reusable distribution.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

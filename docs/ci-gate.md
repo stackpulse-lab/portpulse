@@ -44,6 +44,26 @@ comparison will report `changed`.
 
 ## 2. Gate the pipeline
 
+The repository ships a composite Action, so a self-hosted workflow only needs
+`checkout` plus one `uses:` step:
+
+```yaml
+jobs:
+  port-gate:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: stackpulse-lab/portpulse@v0.2.0
+        with:
+          baseline: baseline/ports.json
+```
+
+Inputs: `baseline` (required), `proc-root`, `proto`, `port`,
+`fail-on-drift`; output `exit-code` carries `0 / 2 / 4`. Set
+`fail-on-drift: "false"` to keep the job green while still publishing the
+summary. The Action runs the same wrapper as the CLI path below, so both give
+identical summaries and exit codes.
+
 ```bash
 python3 examples/ci/port-gate.py --baseline baseline/ports.json
 ```

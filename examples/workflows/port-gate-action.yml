@@ -1,0 +1,21 @@
+# Runs the published PortPulse Action after a deploy on a self-hosted runner.
+# GitHub-hosted runners only see their own ports, so the baseline must be
+# captured where the gate runs (same host role, user and network namespace).
+name: port gate
+
+on:
+  workflow_dispatch:
+  deployment:
+
+jobs:
+  port-gate:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: stackpulse-lab/portpulse@v0.2.0
+        with:
+          baseline: baseline/ports.json
+          # proc-root: /proc
+          # proto: tcp
+          # port: 8080
+          # fail-on-drift: "false"   # report drift without failing the job
