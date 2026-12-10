@@ -1,6 +1,7 @@
 # PortPulse · 端口脉冲
 
 [![CI](https://github.com/stackpulse-lab/portpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/stackpulse-lab/portpulse/actions/workflows/ci.yml)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-PortPulse%20Port%20Gate-purple?logo=github)](https://github.com/marketplace/actions/portpulse-port-gate)
 
 > **StackPulse Lab Ops Suite / 运维工具矩阵**：Also try [PulseWatch](https://hook.kogasa.xyz) — free online Cron/systemd DST checker & Dead Man's Switch heartbeat monitor.
 
