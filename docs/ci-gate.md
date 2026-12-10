@@ -53,7 +53,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-      - uses: stackpulse-lab/portpulse@v0.2.0
+      - uses: stackpulse-lab/portpulse@v0.2.1
         with:
           baseline: baseline/ports.json
 ```

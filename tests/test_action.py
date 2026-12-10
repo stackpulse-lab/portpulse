@@ -1,19 +1,21 @@
 """Regression tests for the composite GitHub Action (action.yml).
 
 The Action must stay a thin wrapper around examples/ci/port-gate.py: same exit
-codes, same job summary, and inputs that actually reach PortPulse.
+codes, same job summary, and inputs that actually reach PortPulse. Parsing is
+text/regex based on purpose: the suite stays stdlib-only (no PyYAML), matching
+the rest of the project and the CI matrix.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
-
-import yaml
 
 from proc_fixture import make_proc, socket_line
 
@@ -21,9 +23,37 @@ ROOT = Path(__file__).resolve().parent.parent
 ACTION = ROOT / "action.yml"
 GATE = ROOT / "examples" / "ci" / "port-gate.py"
 
+INPUT_BLOCK = re.compile(r"^inputs:\n(.*?)^outputs:", re.S | re.M)
+INPUT_SPEC = re.compile(r"^  ([a-z][a-z0-9-]*):\n((?:    .*\n)+)", re.M)
+ENV_BLOCK = re.compile(r"^      env:\n((?:        .*\n)+)^      run:", re.S | re.M)
+RUN_BLOCK = re.compile(r"^      run: \|\n((?:        .*\n|\n)+)", re.M)
+WITH_KEY = re.compile(r"^\s{10}([a-z][a-z0-9-]*):", re.M)
 
-def _action() -> dict:
-    return yaml.safe_load(ACTION.read_text(encoding="utf-8"))
+
+def _text() -> str:
+    return ACTION.read_text(encoding="utf-8")
+
+
+def _inputs() -> dict:
+    text = _text()
+    block = INPUT_BLOCK.search(text)
+    assert block is not None, "action.yml has no inputs block"
+    return {name: body for name, body in INPUT_SPEC.findall(block.group(1))}
+
+
+def _run_script() -> str:
+    match = RUN_BLOCK.search(_text())
+    assert match is not None, "action.yml has no composite run block"
+    return textwrap.dedent(match.group(1)).replace("\n      ", "\n")
+
+
+def _version() -> str:
+    sys.path.insert(0, str(ROOT / "src"))
+    try:
+        import portpulse
+    finally:
+        sys.path.pop(0)
+    return portpulse.__version__
 
 
 def _build_proc(root: str, ports) -> None:
@@ -37,35 +67,38 @@ def _build_proc(root: str, ports) -> None:
 
 class ActionMetadataTests(unittest.TestCase):
     def test_marketplace_metadata(self) -> None:
-        action = _action()
-        self.assertEqual(action["runs"]["using"], "composite")
-        self.assertTrue(action["name"].strip())
-        description = action["description"]
+        text = _text()
+        self.assertIn('using: "composite"', text)
+        description = re.search(r'^description: "(.+)"$', text, re.M).group(1)
         self.assertLessEqual(len(description), 125, "Marketplace limits descriptions to 125 chars")
-        self.assertIn(action["branding"]["icon"], ("shield", "lock", "terminal", "activity", "check-circle"))
-        self.assertTrue(action["branding"]["color"])
+        name = re.search(r'^name: "(.+)"$', text, re.M).group(1)
+        self.assertTrue(name.strip())
+        self.assertIn('  icon: "shield"', text)
+        self.assertIn('  color: "purple"', text)
 
     def test_baseline_is_the_only_required_input(self) -> None:
-        action = _action()
-        required = [name for name, spec in action["inputs"].items() if spec.get("required")]
+        inputs = _inputs()
+        required = [name for name, body in inputs.items() if "required: true" in body]
         self.assertEqual(required, ["baseline"])
-        self.assertEqual(action["outputs"]["exit-code"]["value"], "${{ steps.gate.outputs.exit-code }}")
+        for name, body in inputs.items():
+            if name != "baseline":
+                self.assertIn("required: false", body, name)
+        self.assertIn("${{ steps.gate.outputs.exit-code }}", _text())
 
     def test_every_input_reaches_the_run_step(self) -> None:
-        action = _action()
-        step = action["runs"]["steps"][0]
-        env = step["env"]
-        rendered = " ".join(str(value) for value in env.values())
-        for name in action["inputs"]:
-            self.assertIn("inputs.%s" % name, rendered, name)
-        self.assertEqual(step["id"], "gate")
+        text = _text()
+        match = ENV_BLOCK.search(text)
+        self.assertIsNotNone(match)
+        env_text = match.group(1)
+        for name in _inputs():
+            self.assertIn("inputs.%s" % name, env_text, name)
+        self.assertIn("github.action_path", env_text)
 
     def test_action_wraps_the_documented_gate_script(self) -> None:
-        run = _action()["runs"]["steps"][0]["run"]
+        run = _run_script()
         self.assertIn("$GITHUB_ACTION_PATH/examples/ci/port-gate.py", run)
-        self.assertIn("github.action_path", _action()["runs"]["steps"][0]["env"]["PYTHONPATH"])
         self.assertIn("$GITHUB_OUTPUT", run)
-        self.assertIn("fail-on-drift", " ".join(_action()["inputs"]))
+        self.assertIn("PP_FAIL", run)
         self.assertTrue(GATE.is_file())
 
 
@@ -84,7 +117,7 @@ class ActionBehaviourTests(unittest.TestCase):
             env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
         )
         self.script = self.base / "step.sh"
-        self.script.write_text(_action()["runs"]["steps"][0]["run"], encoding="utf-8")
+        self.script.write_text(_run_script(), encoding="utf-8")
 
     def _run(self, proc_root: str, fail: str = "true"):
         output = self.base / "github-output"
@@ -131,40 +164,35 @@ class ActionBehaviourTests(unittest.TestCase):
 
 class ActionDocsTests(unittest.TestCase):
     def test_workflows_are_valid_and_use_real_inputs(self) -> None:
-        action = _action()
-        inputs = set(action["inputs"])
-        version = action["runs"]["steps"][0]["env"]["PYTHONPATH"]  # sanity: rendered expression
-        self.assertIn("github.action_path", version)
-        for name in ("port-gate.yml", "port-gate-action.yml"):
-            path = ROOT / "examples" / "workflows" / name
-            workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-            steps = workflow["jobs"]["port-gate"]["steps"]
-            uses = [step.get("uses", "") for step in steps]
-            self.assertIn("actions/checkout@v4", uses, name)
-        published = yaml.safe_load((ROOT / "examples" / "workflows" / "port-gate-action.yml").read_text(encoding="utf-8"))
-        action_step = [s for s in published["jobs"]["port-gate"]["steps"] if s.get("uses", "").startswith("stackpulse-lab/portpulse@")]
-        self.assertEqual(len(action_step), 1)
-        for key in (action_step[0].get("with") or {}):
-            self.assertIn(key, inputs)
-        inline = (ROOT / "examples" / "workflows" / "port-gate.yml").read_text(encoding="utf-8")
-        from portpulse import __version__
+        version = _version()
+        inline_path = ROOT / "examples" / "workflows" / "port-gate.yml"
+        action_path = ROOT / "examples" / "workflows" / "port-gate-action.yml"
+        for path in (inline_path, action_path):
+            text = path.read_text(encoding="utf-8")
+            for token in ("on:", "jobs:", "actions/checkout@v4", "self-hosted"):
+                self.assertIn(token, text, path.name)
+        inline = inline_path.read_text(encoding="utf-8")
+        self.assertIn("portpulse-cli==%s" % version, inline)
 
-        self.assertIn("portpulse-cli==%s" % __version__, inline)
+        action_wf = action_path.read_text(encoding="utf-8")
+        self.assertIn("stackpulse-lab/portpulse@v%s" % version, action_wf)
+        keys = WITH_KEY.findall(action_wf)
+        self.assertTrue(keys)
+        for key in keys:
+            self.assertIn(key, _inputs(), "workflow passes unknown input %r" % key)
 
     def test_readme_and_docs_document_the_action(self) -> None:
-        from portpulse import __version__
-
-        tag = "stackpulse-lab/portpulse@v%s" % __version__
+        version = _version()
+        tag = "stackpulse-lab/portpulse@v%s" % version
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         docs = (ROOT / "docs" / "ci-gate.md").read_text(encoding="utf-8")
         workflow = (ROOT / "examples" / "workflows" / "port-gate-action.yml").read_text(encoding="utf-8")
         for text in (readme, docs, workflow):
             self.assertIn(tag, text)
-        self.assertIn("uses: stackpulse-lab/portpulse@v%s" % __version__, readme)
         self.assertEqual(readme.count("actions/checkout@v4"), 2, "both language sections need checkout")
         self.assertIn("fail-on-drift", docs)
-        self.assertIn("`v%s`" % __version__, readme)
-        self.assertIn("portpulse@v%s" % __version__, workflow)
+        self.assertIn("`v%s`" % version, readme)
+        self.assertIn("portpulse@v%s" % version, workflow)
 
 
 if __name__ == "__main__":

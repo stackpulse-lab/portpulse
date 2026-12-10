@@ -14,7 +14,7 @@
 
 排查「这个端口被谁占了」通常是一串 `ss`、`lsof`、`ps` 拼起来的目测；而「昨天还好好的，今天多了一个监听」往往要等出事才发现。PortPulse 把这两件事变成一条可进 CI 的命令：列出监听端口，并把当前状态与基线清单对账，输出 `missing` / `unexpected` / `changed` / `conflict`，用退出码表达结论。
 
-> 状态：`v0.2.0` 已发布（75 个标准库测试 + 真机验证 + CI 全绿；含部署后端口门禁复合 Action）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
+> 状态：`v0.2.1` 已发布（75 个标准库测试 + 真机验证 + CI 全绿；含部署后端口门禁复合 Action）。PyPI 项目名 `portpulse-cli`，命令名 `portpulse`，可直接 `pip install portpulse-cli`。
 
 > **在线服务 / Paid support**：需要有人帮你看？StackPulse Lab 提供固定范围的
 > [「CI 密钥防线 + 定时任务体检」交付包](https://github.com/stackpulse-lab/stackpulse-lab/tree/main/offers/ci-secrets-cron-health)，
@@ -139,7 +139,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-      - uses: stackpulse-lab/portpulse@v0.2.0
+      - uses: stackpulse-lab/portpulse@v0.2.1
         with:
           baseline: baseline/ports.json
 ```
@@ -208,7 +208,7 @@ MIT © 2026 StackPulse Lab
 
 `ss` answers "what is on this port right now". PortPulse answers "is this host still listening on exactly what we expect" — with a stable JSON schema and an exit code you can put in CI.
 
-> Status: `v0.2.0` released (75 stdlib tests + real-host verification + green CI; includes the post-deploy port-gate Action). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
+> Status: `v0.2.1` released (75 stdlib tests + real-host verification + green CI; includes the post-deploy port-gate Action). PyPI distribution `portpulse-cli`, command `portpulse`: `pip install portpulse-cli`.
 
 ## Install
 
@@ -258,7 +258,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-      - uses: stackpulse-lab/portpulse@v0.2.0
+      - uses: stackpulse-lab/portpulse@v0.2.1
         with:
           baseline: baseline/ports.json
 ```

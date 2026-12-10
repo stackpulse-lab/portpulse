@@ -4,6 +4,15 @@ All notable changes to PortPulse are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-10
+
+### Fixed
+
+- `tests/test_action.py` no longer imports PyYAML. The suite parses
+  `action.yml` and the example workflows with the standard library, so the
+  Python 3.9-3.13 CI matrix and the pre-publish test job run without extra
+  dependencies. Action behaviour and CLI are unchanged from 0.2.0.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

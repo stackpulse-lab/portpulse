@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install PortPulse
-        run: python3 -m pip install --user portpulse-cli==0.2.0
+        run: python3 -m pip install --user portpulse-cli==0.2.1
 
       - name: Check listening ports against baseline
         # Exit 4 on missing / unexpected / changed / conflict; the script also
